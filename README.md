@@ -122,18 +122,26 @@ It calls the Django JSON API under `/api/`. PDF export remains a Django
 endpoint; the old Django training pages are still reachable from the “Legacy
 training” link for fallback/reference.
 
-Development uses two processes — Django on `:8888` and Vite on `:5173`, with
-`/api` proxied to Django:
+Development uses three processes — the legacy Django app on `:8888`, the
+training-only Django API on `:8889`, and Vite on `:5173`:
 
 ```bash
-# terminal 1
+# terminal 1 — legacy: books/review/FEN editing, analysis, admin, auth
 .venv/bin/python manage.py runserver 127.0.0.1:8888
 
-# terminal 2
+# terminal 2 — training API only
+DJANGO_SETTINGS_MODULE=config.settings_training \
+  .venv/bin/python manage.py runserver 127.0.0.1:8889
+
+# terminal 3 — React training UI
 cd frontend
 npm ci
 npm run dev        # http://localhost:5173/app/
 ```
+
+Production runs the same split: nginx sends `/api/` to the training-only
+gunicorn service on `:8001` and everything else to the legacy service on
+`:8000`. The legacy training URLs redirect to `/app/`.
 
 Production builds are served at `/app/` by nginx; `frontend_dist/` is built in
 CI and is not committed. API endpoints:

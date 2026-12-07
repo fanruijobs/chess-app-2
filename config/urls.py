@@ -48,6 +48,8 @@ urlpatterns = [
         name="password_change_done",
     ),
     path("", include("analysis.urls")),
+    # Kept for tests/internal compatibility. Public /api/ is routed by nginx to
+    # the training-only service, and /train-sets/ + /rework/ redirect to /app/.
     path("api/", include("api.urls")),
     path("", include("books.urls")),
     path("", include("training.urls")),

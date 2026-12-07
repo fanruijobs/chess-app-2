@@ -20,7 +20,9 @@ visible only to them; superusers see all. The legacy UI is deliberately
 **no-JS**: server-rendered templates, inline SVG boards, plain POST forms. The
 training workflow is now a React app at `/app/` backed by the DRF API under
 `/api/` (set creation/cloning, detail, Re-work, interactive session); PDF and
-the other legacy pages stay server-rendered.
+the other legacy pages stay server-rendered. The deployment runs two Django
+services over the same Postgres: legacy on `:8000` and training-only `/api/`
+on `:8001`.
 
 ## 2. Stack / environment
 

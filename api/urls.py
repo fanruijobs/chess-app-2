@@ -1,5 +1,7 @@
 from django.urls import path
 
+from training.views import set_pdf
+
 from . import views
 
 urlpatterns = [
@@ -22,6 +24,11 @@ urlpatterns = [
         "train-sets/<int:pk>/",
         views.TrainingSetDetail.as_view(),
         name="training_set_detail",
+    ),
+    path(
+        "train-sets/<int:pk>/pdf/",
+        set_pdf,
+        name="training_set_pdf",
     ),
     path(
         "train-sets/<int:pk>/items/",

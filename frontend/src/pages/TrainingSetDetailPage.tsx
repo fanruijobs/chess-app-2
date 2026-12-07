@@ -177,7 +177,7 @@ export function TrainingSetDetailPage() {
             {new Date(trainingSet.created_at).toLocaleString()}
           </p>
         </div>
-        <a className="button" href={`/train-sets/${trainingSet.id}/pdf/`}>
+        <a className="button" href={`/api/train-sets/${trainingSet.id}/pdf/`}>
           Export PDF
         </a>
       </div>

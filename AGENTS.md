@@ -25,9 +25,16 @@ A personal Django 6.1 web app for chess improvement, with two domains:
    puzzle database via CV/OCR, then build per-user training sets that mix book
    puzzles with game turning points and re-work items.
 
-The UI is deliberately **server-rendered and no-JS** except for the
-interactive boards (Chessground + chess.js + Stockfish WASM in a Web Worker).
-There is no npm/build pipeline.
+The UI is deliberately **server-rendered and no-JS** except for the interactive boards and the React training app. There is no npm/build pipeline in the legacy app.
+
+The deployment is split into **two Django services sharing Postgres**:
+
+- **Legacy** — players/games/analysis, books, review/FEN editing, bad FENs,
+  scanning, admin, auth, static/media. Gunicorn `:8000`.
+- **Training-only** — `config.settings_training*` + `config.urls_training`;
+  exposes only `/api/` (training API + training PDF). Gunicorn `:8001`.
+  The React training UI is static at `/app/`; legacy `/train-sets/` and
+  `/rework/` redirect there.
 
 ## Non-negotiables
 
@@ -60,7 +67,13 @@ py -3.14 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt -r requirements-dev.txt
 .\.venv\Scripts\python.exe manage.py migrate
 .\.venv\Scripts\python.exe manage.py createsuperuser   # first run only
+
+# terminal 1 — legacy app
 .\.venv\Scripts\python.exe manage.py runserver 127.0.0.1:8888
+
+# terminal 2 — training API only
+$env:DJANGO_SETTINGS_MODULE = "config.settings_training"
+.\.venv\Scripts\python.exe manage.py runserver 127.0.0.1:8889
 ```
 
 Open `http://127.0.0.1:8888/`; all pages require login. `createsuperuser`
@@ -74,7 +87,13 @@ python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt -r requirements-dev.txt
 .venv/bin/python manage.py migrate
 .venv/bin/python manage.py createsuperuser
+
+# terminal 1 — legacy app
 .venv/bin/python manage.py runserver 127.0.0.1:8888
+
+# terminal 2 — training API only
+DJANGO_SETTINGS_MODULE=config.settings_training \
+  .venv/bin/python manage.py runserver 127.0.0.1:8889
 ```
 
 `config.settings` is the dev baseline: `DEBUG=True`, SQLite at
@@ -106,7 +125,7 @@ to module top level. PDF export/tests still need GTK/Pango installed.
 
 | Path | Responsibility |
 |---|---|
-| `config/` | Settings, root URLs, WSGI/ASGI |
+| `config/` | Settings (dev/deploy/training), root URLs, WSGI/ASGI |
 | `chessdata/` | `Player`, `Game`, `MoveEval`; chess.com sync (`services/chesscom.py`) and `fetch_games` |
 | `analysis/` | `AnalysisJob`, `AnalysisRun`, `TurningPoint`, `WorkerHeartbeat`; Stockfish engine, classifiers, queue/worker, LLM, PDFs |
 | `books/` | `Book`, `PageImage`, `CalibrationProfile`, `Puzzle`; CV pipeline (`cv/`), OCR bridge (`ocr.py`), import/verify/export commands |
@@ -142,6 +161,7 @@ Windows, `.venv/bin/python` elsewhere).
 ```bash
 python manage.py migrate
 python manage.py runserver 127.0.0.1:8888
+DJANGO_SETTINGS_MODULE=config.settings_training python manage.py runserver 127.0.0.1:8889
 python manage.py collectstatic --noinput
 
 pytest                                   # fast suite; integration tests excluded
@@ -274,17 +294,24 @@ First OCR call per process pays a ~2 minute torch model-load warmup.
 Topology (see `deploy/README.md`):
 
 ```
-browser :8888 → nginx → gunicorn 127.0.0.1:8000 → Django
-                         └→ Postgres 16 on 127.0.0.1:5432
+browser :8888 → nginx
+                   ├── /app/          → React static (frontend_dist/app)
+                   ├── /api/          → gunicorn 127.0.0.1:8001 (training Django)
+                   ├── /train-sets/, /rework/ → redirect to /app/
+                   └── /              → gunicorn 127.0.0.1:8000 (legacy Django)
+                   └── shared Postgres 16 on 127.0.0.1:5432
 ```
 
-- Host: Ubuntu EC2 instance; app at `/home/ubuntu/chess-app`; systemd unit
-  `chess-app.service`; nginx site `chess-app`.
+- Host: Ubuntu EC2 instance; app at `/home/ubuntu/chess-app`; systemd units
+  `chess-app.service` (legacy) and `chess-training.service` (training API);
+  nginx site `chess-app`.
+- Training service settings: `config.settings_training_deploy`; URLconf
+  `config.urls_training` exposes only `/api/` (including training PDF).
 - Secrets are in `/home/ubuntu/chess-app/.env` (mode 600), not the repo.
 - `media/` and `uploaded-books/` were intentionally not deployed; scanned page
   images will 404 until those files are rsynced.
 - Redeploy only when asked: install `requirements-deploy.txt`, migrate,
-  collectstatic, restart the service.
+  collectstatic, install/restart both systemd units, install nginx config.
 - After a `loaddata` on Postgres, reset sequences (`sqlsequencereset`); SQLite
   does not need it.
 
