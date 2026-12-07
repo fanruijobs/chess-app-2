@@ -30,10 +30,10 @@ The deployment job assumes:
 - Python venv: `/home/ubuntu/chess-app/.venv`
 - Secrets in `/home/ubuntu/chess-app/.env` (mode 600)
 - PostgreSQL running on `127.0.0.1:5432`
-- nginx listening on `:80` (React) and `:8000` (Django frontend)
-- one Django/gunicorn backend on `127.0.0.1:8001` (`chess-app.service`)
+- nginx listening on `:8888`
+- one Django/gunicorn backend on `127.0.0.1:8000` (`chess-app.service`)
 - nginx config installed at `/etc/nginx/sites-available/chess-app`; the deploy job updates it from `deploy/nginx-chess-app.conf` and reloads nginx
-- `frontend_dist/` served by nginx at port 80 root; `/api/` proxied to the same backend; Django port `:8000` serves the legacy frontend
+- `frontend_dist/app/` served by nginx at `/app/`; `/api/` proxied to the same backend; `/train-sets/` and `/rework/` redirect to `/app/`
 - `rsync` and `curl` installed
 - Passwordless sudo for service/nginx management, e.g.:
   ```sudoers
@@ -47,15 +47,15 @@ The deploy job preserves the server-side `.env`, `media/`, `uploaded-books/`,
 `staticfiles/`, `tmp/`, and `chessdata-fixture.json` via excludes. Do not
 remove those excludes.
 
-After `systemctl restart`, the health check polls gunicorn (`:8001`), nginx
-(`:80` and `:8000`), `/api/auth/csrf/`, the React root, and `/accounts/login/`
-for up to 60 seconds. This matters because systemd reports the service as active
-before gunicorn has finished binding the socket; checking immediately can
-produce a transient nginx 502.
+After `systemctl restart`, the health check polls gunicorn (`:8000`), nginx
+(`:8888`), `/api/auth/csrf/`, `/app/`, and `/accounts/login/` for up to 60
+seconds. This matters because systemd reports the service as active before
+gunicorn has finished binding the socket; checking immediately can produce a
+transient nginx 502.
 
 ## React frontend
 
-The React training app lives in `frontend/` and is served at the root of port 80:
+The React training app lives in `frontend/` and is served at `/app/`:
 - set creation/cloning, list/detail, add positions, mark-all
 - Re-work page and the interactive training session
 - Chessground + chess.js + Stockfish WASM; the engine fallback is served from
@@ -64,16 +64,16 @@ The React training app lives in `frontend/` and is served at the root of port 80
 ```bash
 cd frontend
 npm ci
-npm run dev        # http://localhost:5173/; /api proxied to Django :8000
+npm run dev        # http://localhost:5173/app/; /api proxied to Django :8888
 npm run typecheck
 npm test
-npm run build      # writes ../frontend_dist
+npm run build      # writes ../frontend_dist/app
 ```
 
 Local Django process (serves both the Django frontend and `/api/`):
 
 ```bash
-.venv/bin/python manage.py runserver 127.0.0.1:8000
+.venv/bin/python manage.py runserver 127.0.0.1:8888
 ```
 
 The deploy workflow builds the frontend and rsyncs `frontend_dist/` to the

@@ -31,11 +31,11 @@ The backend is **one Django/gunicorn instance** serving two frontends:
 
 - **Django frontend** — players/games/analysis, books, review/FEN editing,
   bad FENs, scanning, admin, auth, static/media.
-- **React training frontend** — static at the root of port 80, consuming `/api/`.
+- **React training frontend** — static at `/app/`, consuming `/api/`.
   Legacy `/train-sets/` and `/rework/` redirect there.
 
-One gunicorn service (`127.0.0.1:8001`) serves both the Django pages and the API.
-Nginx exposes React on port 80 and the Django frontend on port 8000.
+One gunicorn service (`127.0.0.1:8000`) serves both the Django pages and the API.
+Nginx exposes everything on port 8888.
 
 ## Non-negotiables
 
@@ -46,8 +46,8 @@ Nginx exposes React on port 80 and the Django frontend on port 8000.
   `media/`, `uploaded-books/`, `staticfiles/`, `tmp/`, `*.log`, exported PDFs.
 - **Keep the legacy Django UI server-rendered.** Normal pages use templates,
   form POSTs + `{% csrf_token %}`, redirect-after-POST, and the messages
-  framework. The React training app (served at the root of port 80) is the
-  deliberate exception; it
+  framework. The React training app (served at `/app/`) is the deliberate
+  exception; it
   covers set creation/cloning, set detail, Re-work, and the training session.
   Do not add more client-side JavaScript outside `frontend/` without explicit
   approval.
@@ -71,12 +71,12 @@ py -3.14 -m venv .venv
 .\.venv\Scripts\python.exe manage.py createsuperuser   # first run only
 
 # terminal 1 — Django frontend + /api/
-.\.venv\Scripts\python.exe manage.py runserver 127.0.0.1:8000
+.\.venv\Scripts\python.exe manage.py runserver 127.0.0.1:8888
 ```
 
-Open `http://127.0.0.1:8000/`; all pages require login. `createsuperuser`
+Open `http://127.0.0.1:8888/`; all pages require login. `createsuperuser`
 makes the first local account (there is no signup page). The React dev server is
-`http://localhost:5173/`.
+`http://localhost:5173/app/`.
 
 ### macOS / Linux
 
@@ -88,7 +88,7 @@ python3 -m venv .venv
 .venv/bin/python manage.py createsuperuser
 
 # terminal 1 — Django frontend + /api/
-.venv/bin/python manage.py runserver 127.0.0.1:8000
+.venv/bin/python manage.py runserver 127.0.0.1:8888
 ```
 
 `config.settings` is the dev baseline: `DEBUG=True`, SQLite at
@@ -126,7 +126,7 @@ to module top level. PDF export/tests still need GTK/Pango installed.
 | `books/` | `Book`, `PageImage`, `CalibrationProfile`, `Puzzle`; CV pipeline (`cv/`), OCR bridge (`ocr.py`), import/verify/export commands |
 | `training/` | `TrainingSet`, `TrainingSetItem`, `TrainingAttempt`; set construction, session/mark views, PDF export |
 | `api/` | Django REST Framework JSON API consumed by the React training app (`/api/`) |
-| `frontend/` | Vite + React + TypeScript training app served at port 80; includes the Chessground/Stockfish session |
+| `frontend/` | Vite + React + TypeScript training app served at `/app/`; includes the Chessground/Stockfish session |
 | `deploy/` | systemd unit, nginx config, deployment runbook |
 | `scripts/` | Standalone OCR/AI-page-parse and CV debugging helpers |
 
@@ -144,7 +144,7 @@ Key module pointers:
 - `api/` — DRF serializers/views; all set endpoints go through `sets_for`.
 - `frontend/src/api/client.ts` — session-auth fetch wrapper with CSRF;
   `frontend/src/pages/` — React pages; `frontend/vite.config.ts` — `/api`
-  dev proxy and `frontend_dist` build output.
+  dev proxy and `frontend_dist/app` build output.
 
 ## Commands
 
@@ -155,7 +155,7 @@ Windows, `.venv/bin/python` elsewhere).
 
 ```bash
 python manage.py migrate
-python manage.py runserver 127.0.0.1:8000
+python manage.py runserver 127.0.0.1:8888
 python manage.py collectstatic --noinput
 
 pytest                                   # fast suite; integration tests excluded
@@ -169,10 +169,10 @@ pytest --cov=chessdata --cov=analysis --cov=books --cov=training --cov=api --cov
 ```bash
 cd frontend
 npm ci
-npm run dev          # http://localhost:5173/, /api proxied to Django :8000
+npm run dev          # http://localhost:5173/app/, /api proxied to Django :8888
 npm run typecheck
 npm test
-npm run build        # writes ../frontend_dist
+npm run build        # writes ../frontend_dist/app
 ```
 
 `pytest.ini` sets `DJANGO_SETTINGS_MODULE=config.settings` and
@@ -288,17 +288,18 @@ First OCR call per process pays a ~2 minute torch model-load warmup.
 Topology (see `deploy/README.md`):
 
 ```
-browser :80  → nginx → React static (frontend_dist) + /api/ → gunicorn 127.0.0.1:8001
-browser :8000 → nginx → Django frontend → gunicorn 127.0.0.1:8001
-                         /train-sets/, /rework/, /app/ redirect to :80
-                         Postgres 16 on 127.0.0.1:5432
+browser :8888 → nginx
+                   ├── /app/          → React static (frontend_dist/app)
+                   ├── /api/          → gunicorn 127.0.0.1:8000 (same Django backend)
+                   ├── /train-sets/, /rework/ → redirect to /app/
+                   └── /              → gunicorn 127.0.0.1:8000 (Django frontend)
+                   └── Postgres 16 on 127.0.0.1:5432
 ```
 
 - Host: Ubuntu EC2 instance; app at `/home/ubuntu/chess-app`; systemd unit
   `chess-app.service`; nginx site `chess-app`.
-- One Django backend (`loopback :8001`) serves both frontends; nginx exposes
-  React on port 80 and the Django frontend on port 8000. React is static at the
-  root of port 80.
+- One Django backend (`loopback :8000`) serves both frontends; nginx exposes
+  everything on port 8888. React is static under `/app/`.
 - Secrets are in `/home/ubuntu/chess-app/.env` (mode 600), not the repo.
 - `media/` and `uploaded-books/` were intentionally not deployed; scanned page
   images will 404 until those files are rsynced.

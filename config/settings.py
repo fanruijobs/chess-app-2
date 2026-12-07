@@ -47,12 +47,7 @@ ALLOWED_HOSTS = ['127.0.0.1', 'localhost']
 CSRF_TRUSTED_ORIGINS = [
     'http://localhost:5173',
     'http://127.0.0.1:5173',
-    'http://localhost:8000',
-    'http://127.0.0.1:8000',
 ]
-
-# React frontend URL (used by the Django navbar to link to React).
-REACT_APP_URL = os.environ.get('REACT_APP_URL', 'http://localhost:5173/')
 
 
 # Application definition
@@ -94,7 +89,6 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
-                'config.context_processors.app_urls',
             ],
         },
     },

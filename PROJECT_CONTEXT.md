@@ -18,11 +18,11 @@ All pages require login at `/accounts/login/` (no signup; users are created in
 the Django admin). Training sets are per-user — each has one owner and is
 visible only to them; superusers see all. The legacy UI is deliberately
 **no-JS**: server-rendered templates, inline SVG boards, plain POST forms. The
-training workflow is now a React app at the root of port 80 backed by the DRF
-API under `/api/` (set creation/cloning, detail, Re-work, interactive session);
-PDF and the other legacy pages stay server-rendered on port 8000. Deployment
-uses **one Django backend** on loopback `:8001` serving both the Django frontend
-and `/api/`; the React training frontend is static on port 80.
+training workflow is now a React app at `/app/` backed by the DRF API under
+`/api/` (set creation/cloning, detail, Re-work, interactive session); PDF and
+the other legacy pages stay server-rendered. Deployment uses **one Django
+backend** on loopback `:8000` serving both the Django frontend and `/api/`; nginx
+exposes everything on port 8888 and serves React statically at `/app/`.
 
 ## 2. Stack / environment
 
@@ -238,7 +238,7 @@ full import ran through page 1184 overnight.
 
 ```bash
 # server
-.venv/bin/python manage.py runserver 127.0.0.1:8000 --noreload
+.venv/bin/python manage.py runserver 127.0.0.1:8888 --noreload
 pkill -f "manage.py runserver"
 
 # import / scan

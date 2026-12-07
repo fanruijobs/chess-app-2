@@ -112,7 +112,7 @@ Web "Queue" buttons enqueue jobs; the `analyze_worker` daemon processes them
 (a game takes ~1–2 minutes at depth 18). If the worker isn't running the pages
 tell you and nothing gets processed.
 
-### React training app (port 80)
+### React training app (`/app/`)
 
 The React frontend (Vite + TypeScript) covers the **entire training domain**:
 login, set creation/cloning, the paginated training-set list, set detail with
@@ -120,26 +120,25 @@ category filters and mark-all, adding positions, the Re-work page, and the
 interactive training session (Chessground + chess.js + Stockfish WASM).
 It calls the Django JSON API under `/api/`. PDF export remains a Django
 endpoint. The Django frontend (players, books, review/FEN editing, analysis,
-admin, auth) runs on **port 8000**.
+admin, auth) is served at `/` on the same port.
 
-Development uses two processes — Django on `:8000` and Vite on `:5173`:
+Development uses two processes — Django on `:8888` and Vite on `:5173`:
 
 ```bash
 # terminal 1 — Django frontend + /api/
-.venv/bin/python manage.py runserver 127.0.0.1:8000
+.venv/bin/python manage.py runserver 127.0.0.1:8888
 
 # terminal 2 — React training frontend
 cd frontend
 npm ci
-npm run dev        # http://localhost:5173/
+npm run dev        # http://localhost:5173/app/
 ```
 
-Production runs one Django/gunicorn backend on loopback `:8001`:
-- React on **port 80** (`frontend_dist/` + `/api/` proxied to the backend)
-- Django frontend on **port 8000**
-- legacy training URLs redirect to port 80
+Production runs one Django/gunicorn backend on loopback `:8000`: nginx serves
+everything on **port 8888** — React at `/app/`, the API at `/api/`, and the
+Django frontend at `/`. Legacy training URLs redirect to `/app/`.
 
-`frontend_dist/` is built in CI and is not committed. API endpoints:
+`frontend_dist/app/` is built in CI and is not committed. API endpoints:
 
 ```
 GET  /api/auth/csrf/       GET  /api/auth/me/

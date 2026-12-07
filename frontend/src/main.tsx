@@ -11,7 +11,7 @@ if (!root) throw new Error("root element not found");
 
 ReactDOM.createRoot(root).render(
   <React.StrictMode>
-    <BrowserRouter>
+    <BrowserRouter basename="/app">
       <AuthProvider>
         <App />
       </AuthProvider>

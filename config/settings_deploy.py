@@ -22,15 +22,11 @@ ALLOWED_HOSTS = [
     "127.0.0.1",
 ]
 
-# React is served on port 80; the Django frontend is on port 8000.
+# Served on :8888 (nginx listens there and proxies to gunicorn on loopback).
 CSRF_TRUSTED_ORIGINS = [
-    "http://3.107.245.75",
-    "http://3.107.245.75:8000",
-    "http://localhost:8000",
-    "http://127.0.0.1:8000",
+    "http://3.107.245.75:8888",
+    "http://localhost:8888",
 ]
-
-REACT_APP_URL = os.environ.get("REACT_APP_URL", "http://3.107.245.75/")
 
 # Postgres runs on this same box and listens on the loopback interface only,
 # so the connection never leaves the machine.

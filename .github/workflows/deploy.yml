@@ -108,10 +108,10 @@ jobs:
           sudo systemctl reload nginx
           sudo systemctl is-active --quiet chess-app
           for attempt in $(seq 1 60); do
-            if curl -fsS --max-time 5 http://127.0.0.1:8001/api/auth/csrf/ >/dev/null 2>&1 \
-               && curl -fsS --max-time 5 http://127.0.0.1/api/auth/csrf/ >/dev/null 2>&1 \
-               && curl -fsS --max-time 5 http://127.0.0.1/ >/dev/null 2>&1 \
-               && curl -fsS --max-time 5 http://127.0.0.1:8000/accounts/login/ >/dev/null 2>&1; then
+            if curl -fsS --max-time 5 http://127.0.0.1:8000/api/auth/csrf/ >/dev/null 2>&1 \
+               && curl -fsS --max-time 5 http://127.0.0.1:8888/api/auth/csrf/ >/dev/null 2>&1 \
+               && curl -fsS --max-time 5 http://127.0.0.1:8888/app/ >/dev/null 2>&1 \
+               && curl -fsS --max-time 5 http://127.0.0.1:8888/accounts/login/ >/dev/null 2>&1; then
               echo "Deployment healthy"
               exit 0
             fi
