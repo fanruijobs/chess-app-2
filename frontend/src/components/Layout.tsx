@@ -1,6 +1,7 @@
 import { Link, Outlet, useNavigate } from "react-router-dom";
 
 import { useAuth } from "../auth/AuthContext";
+import { LEGACY_BASE } from "../config";
 
 export function Layout() {
   const { user, logout } = useAuth();
@@ -19,11 +20,9 @@ export function Layout() {
         </Link>
         <nav className="nav">
           <Link to="/">Training sets</Link>
-          <a href="/">Players</a>
-          <a href="/analysis/">Analysis</a>
-          <a href="/books/">Books</a>
-          <a href="/review/">Review</a>
-          <a href="/bad-fens/">Bad FENs</a>
+          <a href={`${LEGACY_BASE}/analysis/`}>Analysis</a>
+          <a href={`${LEGACY_BASE}/books/`}>Books</a>
+          <a href={`${LEGACY_BASE}/review/`}>Review</a>
           <Link to="/rework">Re-work</Link>
         </nav>
         <div className="nav-user">

@@ -112,35 +112,34 @@ Web "Queue" buttons enqueue jobs; the `analyze_worker` daemon processes them
 (a game takes ~1–2 minutes at depth 18). If the worker isn't running the pages
 tell you and nothing gets processed.
 
-### React training app (`/app/`)
+### React training app (port 80)
 
-The React frontend (Vite + TypeScript) now covers the **entire training
-domain**: login, set creation/cloning, the paginated training-set list, set
-detail with category filters and mark-all, adding positions, the Re-work page,
-and the interactive training session (Chessground + chess.js + Stockfish WASM).
+The React frontend (Vite + TypeScript) covers the **entire training domain**:
+login, set creation/cloning, the paginated training-set list, set detail with
+category filters and mark-all, adding positions, the Re-work page, and the
+interactive training session (Chessground + chess.js + Stockfish WASM).
 It calls the Django JSON API under `/api/`. PDF export remains a Django
 endpoint. The Django frontend (players, books, review/FEN editing, analysis,
-admin, auth) remains at `/`; the training workflow is React-only.
+admin, auth) runs on **port 8000**.
 
-Development uses two processes — the Django backend/frontend on `:8888` and
-Vite on `:5173`:
+Development uses two processes — Django on `:8000` and Vite on `:5173`:
 
 ```bash
 # terminal 1 — Django frontend + /api/
-.venv/bin/python manage.py runserver 127.0.0.1:8888
+.venv/bin/python manage.py runserver 127.0.0.1:8000
 
 # terminal 2 — React training frontend
 cd frontend
 npm ci
-npm run dev        # http://localhost:5173/app/
+npm run dev        # http://localhost:5173/
 ```
 
-Production runs one Django/gunicorn backend on `:8000`: nginx serves React at
-`/app/`, proxies `/api/` and `/` to that same backend, and redirects legacy
-training URLs to `/app/`.
+Production runs one Django/gunicorn backend on loopback `:8001`:
+- React on **port 80** (`frontend_dist/` + `/api/` proxied to the backend)
+- Django frontend on **port 8000**
+- legacy training URLs redirect to port 80
 
-Production builds are served at `/app/` by nginx; `frontend_dist/` is built in
-CI and is not committed. API endpoints:
+`frontend_dist/` is built in CI and is not committed. API endpoints:
 
 ```
 GET  /api/auth/csrf/       GET  /api/auth/me/

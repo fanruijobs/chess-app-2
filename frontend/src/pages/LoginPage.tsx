@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 
 import { useAuth } from "../auth/AuthContext";
+import { LEGACY_BASE } from "../config";
 
 export function LoginPage() {
   const { user, login } = useAuth();
@@ -59,8 +60,8 @@ export function LoginPage() {
           </button>
         </form>
         <p className="hint">
-          The original server-rendered app is still available at{" "}
-          <a href="/accounts/login/">the Django login</a>.
+          The Django frontend is available at{" "}
+          <a href={`${LEGACY_BASE}/accounts/login/`}>the Django login</a>.
         </p>
       </section>
     </div>

@@ -6,17 +6,17 @@ API, database, and UI design. For current project state and gotchas see
 ## 1. Architecture overview
 
 Single-user Django app, **SQLite**, server-rendered templates. The legacy UI is
-deliberately **no client-side JavaScript**; the React training app at `/app/`
-(login, set creation/cloning, set detail, Re-work, session board) is the
-exception and talks to the Django REST API under `/api/`. The training session
-and analysis board use the existing browser chess components.
+deliberately **no client-side JavaScript**; the React training app at the root
+of port 80 (login, set creation/cloning, set detail, Re-work, session board) is
+the exception and talks to the Django REST API under `/api/`. The training
+session and analysis board use the existing browser chess components.
 
 Deployment keeps **one Django backend** (`config.settings_deploy` /
-`config.urls`) on `:8000`, serving both frontends:
-- Django-rendered frontend at `/`: books/review, FEN editing, scanning commands,
-  analysis, admin, auth, static/media.
-- React training frontend at `/app/`, consuming `/api/` from the same backend.
-  Legacy `/train-sets/` and `/rework/` redirect to `/app/`.
+`config.urls`) on loopback `:8001`, serving both frontends:
+- Django-rendered frontend at **port 8000**: books/review, FEN editing,
+  scanning commands, analysis, admin, auth, static/media.
+- React training frontend at the **root of port 80**, consuming `/api/` from
+  the same backend. Legacy `/train-sets/` and `/rework/` redirect to port 80.
 
 Domains:
 

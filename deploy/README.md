@@ -1,38 +1,44 @@
 # Deployment
 
-Target: a single EC2 box (Ubuntu 24.04) at `3.107.245.75`, serving on **port 8888**.
+Target: a single EC2 box (Ubuntu 24.04) at `3.107.245.75`:
+- **React training frontend** on **port 80**
+- **Django frontend and legacy tools** on **port 8000**
 
 ```
-browser :8888 ──> nginx
-                   ├── /app/      → frontend_dist/app/ (React training frontend)
-                   ├── /api/      → gunicorn 127.0.0.1:8000 → Django API
-                   ├── /static/   → /home/ubuntu/chess-app/staticfiles/
-                   ├── /media/    → /home/ubuntu/chess-app/media/
-                   ├── /train-sets/, /rework/ → redirect to /app/
-                   └── /          → gunicorn 127.0.0.1:8000 → Django frontend
+browser :80 ────> nginx (React server)
+                    ├── /assets/   → frontend_dist/assets/
+                    ├── /api/      → gunicorn 127.0.0.1:8001 → Django API
+                    ├── /static/   → /home/ubuntu/chess-app/staticfiles/
+                    └── /          → frontend_dist/index.html (React SPA)
+
+browser :8000 ──> nginx (Django server)
+                    ├── /static/   → /home/ubuntu/chess-app/staticfiles/
+                    ├── /media/    → /home/ubuntu/chess-app/media/
+                    ├── /train-sets/, /rework/, /app/ → redirect to :80
+                    └── /          → gunicorn 127.0.0.1:8001 → Django frontend
                                                        │
 Postgres 16 (127.0.0.1:5432, scram-sha-256, role+db `chessapp`) <──┘
 ```
 
-One Django/gunicorn backend (`chess-app.service`, `:8000`) serves both the
-Django-rendered frontend and the training API. The React frontend is static
-under `/app/`; the legacy training URLs redirect to it. Books/review/FEN
-editing, scanning, analysis, admin, auth, static/media remain in the Django
-frontend.
+One Django/gunicorn backend (`chess-app.service`, loopback `:8001`) serves both
+frontends. The React frontend is static at the root of port 80; Django-derived
+pages (books, review/FEN editing, scanning, analysis, admin, auth) are on port
+8000. Training URLs on the Django port redirect to port 80.
 
 ## Files here
 
 | File | Installed to |
 | --- | --- |
-| `chess-app.service` | `/etc/systemd/system/chess-app.service` (`:8000`) |
+| `chess-app.service` | `/etc/systemd/system/chess-app.service` (loopback `:8001`) |
 | `nginx-chess-app.conf` | `/etc/nginx/sites-available/chess-app` (symlinked into `sites-enabled/`) |
 
 ## Two things that are easy to get wrong
 
-**1. The security group must allow TCP 8888.** Until it does, the port times out
-from the internet even though everything on the box looks healthy. From inside
-the instance `curl http://127.0.0.1:8888/` works regardless — that only proves
-nginx is up, not that it is reachable.
+**1. The security group must allow TCP 80 and 8000.** Until it does, the ports
+time out from the internet even though everything on the box looks healthy.
+From inside the instance `curl http://127.0.0.1/` and
+`curl http://127.0.0.1:8000/` work regardless — that only proves nginx is up,
+not that it is reachable.
 
 **2. `/home/ubuntu` must be traversable by `www-data`.** It ships as mode `750`,
 so nginx cannot reach the app directory and every `/static/` request returns
@@ -50,14 +56,14 @@ the directory, and `.env` stays mode `600` so it remains unreadable.
 
 - `config/settings_deploy.py` imports the dev settings and overrides only what
   must differ: `DEBUG=False`, the Postgres database, `STATIC_ROOT`, the Linux
-  `STOCKFISH_PATH`, and `ALLOWED_HOSTS`/`CSRF_TRUSTED_ORIGINS` for `:8888`.
+  `STOCKFISH_PATH`, and `ALLOWED_HOSTS`/`CSRF_TRUSTED_ORIGINS` for `:80` and `:8000`.
   Select the production settings with `DJANGO_SETTINGS_MODULE=config.settings_deploy`.
 
 Secrets live in `/home/ubuntu/chess-app/.env` (mode 600, not in the repo).
 The deploy settings read `POSTGRES_PASSWORD` and friends from there.
 
-The React app is built in CI into `frontend_dist/app/` and served by nginx;
-no Node runtime is needed on the server.
+The React app is built in CI into `frontend_dist/` and served by nginx at port
+80; no Node runtime is needed on the server.
 
 ## Redeploying
 
@@ -73,6 +79,8 @@ tar xzf /tmp/chess-app-src.tgz          # .env and chessdata-fixture.json are pr
 .venv/bin/pip install -r requirements-deploy.txt
 DJANGO_SETTINGS_MODULE=config.settings_deploy .venv/bin/python manage.py migrate
 DJANGO_SETTINGS_MODULE=config.settings_deploy .venv/bin/python manage.py collectstatic --noinput
+sudo install -m 0644 deploy/chess-app.service /etc/systemd/system/chess-app.service
+sudo systemctl daemon-reload
 sudo install -m 0644 deploy/nginx-chess-app.conf /etc/nginx/sites-available/chess-app
 sudo systemctl restart chess-app
 sudo nginx -t && sudo systemctl reload nginx

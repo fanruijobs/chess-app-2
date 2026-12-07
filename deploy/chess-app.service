@@ -13,7 +13,7 @@ Environment=PYTHONUNBUFFERED=1
 # Loopback only — nginx is the sole public entry point (port 8888).
 ExecStart=/home/ubuntu/chess-app/.venv/bin/gunicorn \
     --workers 2 \
-    --bind 127.0.0.1:8000 \
+    --bind 127.0.0.1:8001 \
     --access-logfile - \
     --error-logfile - \
     config.wsgi:application

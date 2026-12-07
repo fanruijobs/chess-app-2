@@ -3,22 +3,22 @@ import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
 
 export default defineConfig({
-  base: "/app/",
+  base: "/",
   plugins: [react()],
   server: {
     proxy: {
       "/api": {
-        target: "http://127.0.0.1:8888",
+        target: "http://127.0.0.1:8000",
         changeOrigin: false,
       },
       "/static": {
-        target: "http://127.0.0.1:8888",
+        target: "http://127.0.0.1:8000",
         changeOrigin: false,
       },
     },
   },
   build: {
-    outDir: "../frontend_dist/app",
+    outDir: "../frontend_dist",
     emptyOutDir: true,
   },
   test: {
