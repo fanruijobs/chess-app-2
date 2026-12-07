@@ -138,9 +138,6 @@ export function TrainingSetsPage() {
             session board.
           </p>
         </div>
-        <a className="button" href="/train-sets/">
-          Open legacy page
-        </a>
       </div>
 
       {options && (

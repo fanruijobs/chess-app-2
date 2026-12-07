@@ -11,11 +11,12 @@ deliberately **no client-side JavaScript**; the React training app at `/app/`
 exception and talks to the Django REST API under `/api/`. The training session
 and analysis board use the existing browser chess components.
 
-Deployment is split into two Django services sharing PostgreSQL:
-- **legacy** (`config.settings_deploy` / `config.urls`) on `:8000`: books/review,
-  FEN editing, scanning commands, analysis, admin, auth, static/media.
-- **training** (`config.settings_training_deploy` / `config.urls_training`) on
-  `:8001`: only `/api/` (training API + training PDF).
+Deployment keeps **one Django backend** (`config.settings_deploy` /
+`config.urls`) on `:8000`, serving both frontends:
+- Django-rendered frontend at `/`: books/review, FEN editing, scanning commands,
+  analysis, admin, auth, static/media.
+- React training frontend at `/app/`, consuming `/api/` from the same backend.
+  Legacy `/train-sets/` and `/rework/` redirect to `/app/`.
 
 Domains:
 

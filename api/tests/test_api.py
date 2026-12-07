@@ -1,6 +1,5 @@
 import pytest
 from django.contrib.auth.models import User
-from django.test import override_settings
 from rest_framework.test import APIClient
 
 from books.models import Book, PageImage, Puzzle
@@ -86,14 +85,6 @@ def test_login_requires_csrf_then_returns_user(user):
     )
     assert response.status_code == 200
     assert response.json()["username"] == "player"
-
-
-def test_training_urlconf_exposes_only_api(api_client):
-    with override_settings(ROOT_URLCONF="config.urls_training"):
-        assert api_client.get("/api/train-sets/").status_code == 200
-        assert api_client.get("/api/rework/").status_code == 200
-        assert api_client.get("/train-sets/").status_code == 404
-        assert api_client.get("/books/").status_code == 404
 
 
 def test_me_and_logout(api_client):

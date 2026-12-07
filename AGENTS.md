@@ -27,14 +27,14 @@ A personal Django 6.1 web app for chess improvement, with two domains:
 
 The UI is deliberately **server-rendered and no-JS** except for the interactive boards and the React training app. There is no npm/build pipeline in the legacy app.
 
-The deployment is split into **two Django services sharing Postgres**:
+The backend is **one Django/gunicorn instance** serving two frontends:
 
-- **Legacy** — players/games/analysis, books, review/FEN editing, bad FENs,
-  scanning, admin, auth, static/media. Gunicorn `:8000`.
-- **Training-only** — `config.settings_training*` + `config.urls_training`;
-  exposes only `/api/` (training API + training PDF). Gunicorn `:8001`.
-  The React training UI is static at `/app/`; legacy `/train-sets/` and
-  `/rework/` redirect there.
+- **Django frontend** — players/games/analysis, books, review/FEN editing,
+  bad FENs, scanning, admin, auth, static/media.
+- **React training frontend** — static at `/app/`, consuming `/api/`.
+  Legacy `/train-sets/` and `/rework/` redirect there.
+
+One gunicorn service (`:8000`) serves both the Django pages and the API.
 
 ## Non-negotiables
 
@@ -68,12 +68,8 @@ py -3.14 -m venv .venv
 .\.venv\Scripts\python.exe manage.py migrate
 .\.venv\Scripts\python.exe manage.py createsuperuser   # first run only
 
-# terminal 1 — legacy app
+# terminal 1 — Django frontend + /api/
 .\.venv\Scripts\python.exe manage.py runserver 127.0.0.1:8888
-
-# terminal 2 — training API only
-$env:DJANGO_SETTINGS_MODULE = "config.settings_training"
-.\.venv\Scripts\python.exe manage.py runserver 127.0.0.1:8889
 ```
 
 Open `http://127.0.0.1:8888/`; all pages require login. `createsuperuser`
@@ -88,12 +84,8 @@ python3 -m venv .venv
 .venv/bin/python manage.py migrate
 .venv/bin/python manage.py createsuperuser
 
-# terminal 1 — legacy app
+# terminal 1 — Django frontend + /api/
 .venv/bin/python manage.py runserver 127.0.0.1:8888
-
-# terminal 2 — training API only
-DJANGO_SETTINGS_MODULE=config.settings_training \
-  .venv/bin/python manage.py runserver 127.0.0.1:8889
 ```
 
 `config.settings` is the dev baseline: `DEBUG=True`, SQLite at
@@ -161,7 +153,6 @@ Windows, `.venv/bin/python` elsewhere).
 ```bash
 python manage.py migrate
 python manage.py runserver 127.0.0.1:8888
-DJANGO_SETTINGS_MODULE=config.settings_training python manage.py runserver 127.0.0.1:8889
 python manage.py collectstatic --noinput
 
 pytest                                   # fast suite; integration tests excluded
@@ -296,22 +287,21 @@ Topology (see `deploy/README.md`):
 ```
 browser :8888 → nginx
                    ├── /app/          → React static (frontend_dist/app)
-                   ├── /api/          → gunicorn 127.0.0.1:8001 (training Django)
+                   ├── /api/          → gunicorn 127.0.0.1:8000 (same Django backend)
                    ├── /train-sets/, /rework/ → redirect to /app/
-                   └── /              → gunicorn 127.0.0.1:8000 (legacy Django)
-                   └── shared Postgres 16 on 127.0.0.1:5432
+                   └── /              → gunicorn 127.0.0.1:8000 (Django frontend)
+                   └── Postgres 16 on 127.0.0.1:5432
 ```
 
-- Host: Ubuntu EC2 instance; app at `/home/ubuntu/chess-app`; systemd units
-  `chess-app.service` (legacy) and `chess-training.service` (training API);
-  nginx site `chess-app`.
-- Training service settings: `config.settings_training_deploy`; URLconf
-  `config.urls_training` exposes only `/api/` (including training PDF).
+- Host: Ubuntu EC2 instance; app at `/home/ubuntu/chess-app`; systemd unit
+  `chess-app.service`; nginx site `chess-app`.
+- One Django backend serves both the Django frontend and the React API;
+  the React frontend is static under `/app/`.
 - Secrets are in `/home/ubuntu/chess-app/.env` (mode 600), not the repo.
 - `media/` and `uploaded-books/` were intentionally not deployed; scanned page
   images will 404 until those files are rsynced.
 - Redeploy only when asked: install `requirements-deploy.txt`, migrate,
-  collectstatic, install/restart both systemd units, install nginx config.
+  collectstatic, restart `chess-app`, install nginx config.
 - After a `loaddata` on Postgres, reset sequences (`sqlsequencereset`); SQLite
   does not need it.
 

@@ -48,8 +48,8 @@ urlpatterns = [
         name="password_change_done",
     ),
     path("", include("analysis.urls")),
-    # Kept for tests/internal compatibility. Public /api/ is routed by nginx to
-    # the training-only service, and /train-sets/ + /rework/ redirect to /app/.
+    # The API is served by the same Django backend; nginx proxies public /api/
+    # here. Legacy training URLs are redirected to the React frontend.
     path("api/", include("api.urls")),
     path("", include("books.urls")),
     path("", include("training.urls")),

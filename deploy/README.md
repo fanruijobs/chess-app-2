@@ -4,31 +4,27 @@ Target: a single EC2 box (Ubuntu 24.04) at `3.107.245.75`, serving on **port 888
 
 ```
 browser :8888 ──> nginx
-                   ├── /app/      → frontend_dist/app/ (React training UI)
-                   ├── /api/      → gunicorn 127.0.0.1:8001 → training Django
+                   ├── /app/      → frontend_dist/app/ (React training frontend)
+                   ├── /api/      → gunicorn 127.0.0.1:8000 → Django API
                    ├── /static/   → /home/ubuntu/chess-app/staticfiles/
                    ├── /media/    → /home/ubuntu/chess-app/media/
                    ├── /train-sets/, /rework/ → redirect to /app/
-                   └── /          → gunicorn 127.0.0.1:8000 → legacy Django
+                   └── /          → gunicorn 127.0.0.1:8000 → Django frontend
                                                        │
 Postgres 16 (127.0.0.1:5432, scram-sha-256, role+db `chessapp`) <──┘
 ```
 
-The two gunicorn services share the same PostgreSQL database and session table:
-
-- `chess-app.service` — legacy: players/games/analysis, books, review/FEN editing,
-  bad FENs, admin, auth, static/media.
-- `chess-training.service` — training API only (`config.settings_training_deploy`
-  + `config.urls_training`); exposes `/api/` and the training PDF endpoint.
-- The React training UI is static under `/app/`; the legacy training URLs redirect
-  to it.
+One Django/gunicorn backend (`chess-app.service`, `:8000`) serves both the
+Django-rendered frontend and the training API. The React frontend is static
+under `/app/`; the legacy training URLs redirect to it. Books/review/FEN
+editing, scanning, analysis, admin, auth, static/media remain in the Django
+frontend.
 
 ## Files here
 
 | File | Installed to |
 | --- | --- |
-| `chess-app.service` | `/etc/systemd/system/chess-app.service` (legacy, `:8000`) |
-| `chess-training.service` | `/etc/systemd/system/chess-training.service` (training API, `:8001`) |
+| `chess-app.service` | `/etc/systemd/system/chess-app.service` (`:8000`) |
 | `nginx-chess-app.conf` | `/etc/nginx/sites-available/chess-app` (symlinked into `sites-enabled/`) |
 
 ## Two things that are easy to get wrong
@@ -55,16 +51,10 @@ the directory, and `.env` stays mode `600` so it remains unreadable.
 - `config/settings_deploy.py` imports the dev settings and overrides only what
   must differ: `DEBUG=False`, the Postgres database, `STATIC_ROOT`, the Linux
   `STOCKFISH_PATH`, and `ALLOWED_HOSTS`/`CSRF_TRUSTED_ORIGINS` for `:8888`.
-  `config.settings_training` / `config.settings_training_deploy` use the same
-  settings but point `ROOT_URLCONF` at `config.urls_training` (API only).
-  Select the production settings with `DJANGO_SETTINGS_MODULE=config.settings_deploy`
-  or `config.settings_training_deploy`.
+  Select the production settings with `DJANGO_SETTINGS_MODULE=config.settings_deploy`.
 
 Secrets live in `/home/ubuntu/chess-app/.env` (mode 600, not in the repo).
 The deploy settings read `POSTGRES_PASSWORD` and friends from there.
-
-The training-only service uses `config.settings_training_deploy`, which inherits
-the deploy settings but changes `ROOT_URLCONF` to `config.urls_training`.
 
 The React app is built in CI into `frontend_dist/app/` and served by nginx;
 no Node runtime is needed on the server.
@@ -83,11 +73,8 @@ tar xzf /tmp/chess-app-src.tgz          # .env and chessdata-fixture.json are pr
 .venv/bin/pip install -r requirements-deploy.txt
 DJANGO_SETTINGS_MODULE=config.settings_deploy .venv/bin/python manage.py migrate
 DJANGO_SETTINGS_MODULE=config.settings_deploy .venv/bin/python manage.py collectstatic --noinput
-sudo install -m 0644 deploy/chess-training.service /etc/systemd/system/chess-training.service
-sudo systemctl daemon-reload
-sudo systemctl enable --now chess-training
-sudo systemctl restart chess-app
 sudo install -m 0644 deploy/nginx-chess-app.conf /etc/nginx/sites-available/chess-app
+sudo systemctl restart chess-app
 sudo nginx -t && sudo systemctl reload nginx
 ```
 

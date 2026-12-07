@@ -119,29 +119,25 @@ domain**: login, set creation/cloning, the paginated training-set list, set
 detail with category filters and mark-all, adding positions, the Re-work page,
 and the interactive training session (Chessground + chess.js + Stockfish WASM).
 It calls the Django JSON API under `/api/`. PDF export remains a Django
-endpoint; the old Django training pages are still reachable from the “Legacy
-training” link for fallback/reference.
+endpoint. The Django frontend (players, books, review/FEN editing, analysis,
+admin, auth) remains at `/`; the training workflow is React-only.
 
-Development uses three processes — the legacy Django app on `:8888`, the
-training-only Django API on `:8889`, and Vite on `:5173`:
+Development uses two processes — the Django backend/frontend on `:8888` and
+Vite on `:5173`:
 
 ```bash
-# terminal 1 — legacy: books/review/FEN editing, analysis, admin, auth
+# terminal 1 — Django frontend + /api/
 .venv/bin/python manage.py runserver 127.0.0.1:8888
 
-# terminal 2 — training API only
-DJANGO_SETTINGS_MODULE=config.settings_training \
-  .venv/bin/python manage.py runserver 127.0.0.1:8889
-
-# terminal 3 — React training UI
+# terminal 2 — React training frontend
 cd frontend
 npm ci
 npm run dev        # http://localhost:5173/app/
 ```
 
-Production runs the same split: nginx sends `/api/` to the training-only
-gunicorn service on `:8001` and everything else to the legacy service on
-`:8000`. The legacy training URLs redirect to `/app/`.
+Production runs one Django/gunicorn backend on `:8000`: nginx serves React at
+`/app/`, proxies `/api/` and `/` to that same backend, and redirects legacy
+training URLs to `/app/`.
 
 Production builds are served at `/app/` by nginx; `frontend_dist/` is built in
 CI and is not committed. API endpoints:

@@ -25,7 +25,6 @@ export function Layout() {
           <a href="/review/">Review</a>
           <a href="/bad-fens/">Bad FENs</a>
           <Link to="/rework">Re-work</Link>
-          <a href="/train-sets/">Legacy training</a>
         </nav>
         <div className="nav-user">
           <span>{user?.username}</span>
