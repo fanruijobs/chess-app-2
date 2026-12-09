@@ -15,6 +15,17 @@ from books.models import Book, PageImage, Puzzle
 logger = logging.getLogger("books.cv")
 
 
+def numbering_is_positional(profile_data: dict) -> bool:
+    """True when puzzles must be ordered by page/slot instead of by number.
+
+    Steps books use p<page>-<slot> ("slots"). Some printed books number their
+    puzzles with a chapter prefix ("1-9"): that text cannot be cast to an
+    integer, so their profile carries {"mode": "printed", "sort": "position"}.
+    """
+    numbering = (profile_data or {}).get("numbering") or {}
+    return numbering.get("mode") == "slots" or numbering.get("sort") == "position"
+
+
 def get_profile(book: Book) -> dict:
     """The book's calibrated profile data, or raise CalibrationError.
 

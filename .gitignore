@@ -28,6 +28,9 @@ frontend_dist/
 .env.*
 !.env.example
 
+# Local OCR checkout (tsoj repo + ~864 MB models; see books/ocr.py)
+.ocr/
+
 # Media (scanned pages)
 media/
 

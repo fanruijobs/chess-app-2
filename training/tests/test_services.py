@@ -87,6 +87,20 @@ def test_create_book_set_slots_number_range(book, puzzles, owner):
     assert list(s.items.values_list("label", flat=True)) == ["p017-01", "p018-01"]
 
 
+def test_create_book_set_prefixed_number_range(book, puzzles, owner):
+    # chapter-prefixed numbers ("1-9") cannot be cast to integers
+    CalibrationProfile.objects.create(
+        book=book, data={"numbering": {"mode": "printed", "sort": "position"}}
+    )
+    for p, number in zip(puzzles, ["1-1", "1-2", "1-3", "1-4"]):
+        p.number = number
+        p.save(update_fields=["number"])
+    s = create_set(
+        "P", [book_entry(book, numbers_from="1-2", numbers_to="1-3")], owner
+    )
+    assert list(s.items.values_list("label", flat=True)) == ["1-2", "1-3"]
+
+
 def _make_turning_points():
     player = Player.objects.create(username="alice")
     game = Game.objects.create(

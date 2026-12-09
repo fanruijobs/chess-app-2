@@ -3,13 +3,13 @@ analysis happens in the browser (Stockfish WASM) and the user is the judge."""
 
 import chess
 from django.db import transaction
-from django.db.models import Max
+from django.db.models import IntegerField, Max, Q
 from django.db.models.functions import Cast
-from django.db.models import IntegerField
 from django.utils import timezone
 
 from analysis.models import TurningPoint
 from books.models import Book, Puzzle
+from books.services import numbering_is_positional
 from chessdata.models import Player
 from training.models import TrainingAttempt, TrainingSet, TrainingSetItem
 
@@ -55,17 +55,38 @@ def _book_queryset(book, filters):
     numbers_from = filters.get("numbers_from")
     numbers_to = filters.get("numbers_to")
     profile = getattr(book, "calibration", None)
-    slots_numbering = bool(
-        profile
-        and (profile.data or {}).get("numbering", {}).get("mode") == "slots"
-    )
+    profile_data = (profile.data or {}) if profile else {}
+    # positional numbers ("p03-01" or a chapter prefix like "1-9") are not
+    # integers; translate range endpoints into (page, slot) reading order
+    positional_numbering = numbering_is_positional(profile_data)
     if numbers_from or numbers_to:
-        if slots_numbering:
-            # zero-padded positional numbers ("p03-01") sort lexicographically
+        if positional_numbering:
             if numbers_from:
-                puzzles = puzzles.filter(number__gte=str(numbers_from))
+                anchor = puzzles.filter(number=str(numbers_from)).first()
+                if anchor is None or anchor.page is None:
+                    raise ValueError(
+                        f"unknown puzzle number {numbers_from!r} in {book.slug!r}"
+                    )
+                puzzles = puzzles.filter(
+                    Q(page__page_number__gt=anchor.page.page_number)
+                    | Q(
+                        page__page_number=anchor.page.page_number,
+                        diagram_index__gte=anchor.diagram_index,
+                    )
+                )
             if numbers_to:
-                puzzles = puzzles.filter(number__lte=str(numbers_to))
+                anchor = puzzles.filter(number=str(numbers_to)).first()
+                if anchor is None or anchor.page is None:
+                    raise ValueError(
+                        f"unknown puzzle number {numbers_to!r} in {book.slug!r}"
+                    )
+                puzzles = puzzles.filter(
+                    Q(page__page_number__lt=anchor.page.page_number)
+                    | Q(
+                        page__page_number=anchor.page.page_number,
+                        diagram_index__lte=anchor.diagram_index,
+                    )
+                )
         else:
             puzzles = puzzles.annotate(
                 number_int=Cast("number", output_field=IntegerField())

@@ -300,6 +300,15 @@ board gate; piece-heavy pages whose grids defeat the gate are listed in
 puzzles**, the 14 skipped 5x5 chapters account for the other 168 numbers
 (1014 + 168 = 1182).
 
+`dvoretsky` (Dvoretsky, *Recognizing Your Opponent's Resources*, PDF pages
+19-48, 149-166, 224-229 and 260-285) also uses `"printed"`, but its own
+numbers carry a chapter prefix (`1-1` … `4-154`, **477 puzzles**). The
+profile adds `"sort": "position"`: numbers stay verbatim, while ordering,
+prev/next and training-set number ranges use the (page, slot) reading order
+because `1-9` cannot be cast to an integer. Its boards are the PDF's
+embedded diagram images, fed straight to the tsoj OCR (no CV grid
+detection); all 477 were checked visually against the scans.
+
 The CV pipeline remains for books without a fixed layout:
 
 ```bash
@@ -358,8 +367,9 @@ sets at `/train-sets/` (see below), and export PGN (`export_puzzles`).
   **Fix orientation** rotates the notation 180° and saves (for scans the OCR
   read from the wrong side), the **to-move switch** flips the side to move in
   the stored FEN and saves, and **prev/next buttons** walk through the book's
-  puzzles in its own order (numeric number for printed books, page/slot for
-  steps books); "flip board" is view-only
+  puzzles in its own order (numeric number for plain printed books,
+  page/slot for steps books and chapter-prefixed numbers like `1-9`);
+  "flip board" is view-only
 - `/review/` — extraction review queue (lowest confidence first); click-to-fix
   the board, record the book's own puzzle number, verify/reject
 - `/bad-fens/` — every illegal stored FEN (malformed, missing/extra kings,

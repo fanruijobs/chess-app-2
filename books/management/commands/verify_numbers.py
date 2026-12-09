@@ -12,6 +12,7 @@ from django.core.management.base import BaseCommand, CommandError
 
 from books.cv.number_ocr import bootstrap_templates, read_number
 from books.models import Book, PageImage, Puzzle
+from books.services import numbering_is_positional
 
 logger = logging.getLogger("books.cv")
 
@@ -37,10 +38,10 @@ class Command(BaseCommand):
         if book is None:
             raise CommandError(f"No book with slug {options['book_slug']!r}.")
         profile = getattr(book, "calibration", None)
-        if profile and (profile.data or {}).get("numbering", {}).get("mode") == "slots":
+        if numbering_is_positional((profile.data or {}) if profile else {}):
             raise CommandError(
-                "This book uses positional slot numbering "
-                "(p<page>-<slot>) — there are no printed numbers to verify."
+                "This book uses positional or prefixed numbering "
+                "(p<page>-<slot> / 1-9) — the digit OCR does not apply."
             )
 
         pages = list(

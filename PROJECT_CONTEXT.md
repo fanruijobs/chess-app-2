@@ -100,6 +100,21 @@ exposes everything on port 8888 and serves React statically at `/app/`.
    or custom-position (click-to-place editor) modes, zero server traffic,
    shared engine module in `analysis/static/analysis/engine.js`.
 
+### Prefixed exercise numbers (Dvoretsky)
+
+Some printed books number exercises with a chapter prefix (`1-9`, `2-14`).
+That text cannot be cast to an integer, so the calibration profile carries
+`"numbering": {"mode": "printed", "sort": "position"}`. Book detail ordering,
+puzzle prev/next, page-PDF ordering and training-set number ranges then use
+`(page, diagram_index)` reading order instead of
+`Cast("number", IntegerField())`. The `goto` box still matches the verbatim
+number (`1-9`).
+
+On this Windows machine the tsoj OCR checkout lives at
+`.ocr/chess_diagram_to_fen_v1` (git-ignored) and runs under `.venv313`; set
+`BOOKS_OCR_REPO` and `BOOKS_OCR_PYTHON` to the absolute paths before calling
+`books/ocr.py` directly.
+
 ### Book import — Steps-workbook books (solid-fill 3x4 grids)
 
 `set_layout --steps <slug> <pdf> <page> [--first-page N]` calibrates the
@@ -211,6 +226,21 @@ full import ran through page 1184 overnight.
   `step-6-extra` 9 (3 OPPOSITE_CHECK, 1 no black king, 1 two black kings,
   1 with 38 pieces, 3 missing kings — five of the nine sit on page 88, the
   AI-parser test page).
+- **Dvoretsky** (`dvoretsky`, imported 2026-12-09): *Recognizing Your
+  Opponent's Resources*, **477 puzzles** across all four exercise chapters:
+  1-1..1-180 on PDF pages 19-48, 2-1..2-107 on 149-166, 3-1..3-36 on
+  224-229, and 4-1..4-154 on 260-285. Page 166 has 5 boards and page 285
+  has 4; every other page has 6. Boards are the PDF's embedded 245 px
+  images; tsoj OCR read them directly (no CV detection). Every board's FEN
+  was compared visually with its scan; 1-9 was the only misread board
+  (white queen e7 → pawn) and was fixed by hand. Chapter 3's last page is
+  **PDF 229** (info.txt said 224-228, but 3-31..3-36 sit on 229). The printed
+  number 2-60 is `2-6o` in the PDF text layer and was normalized. The
+  chapter-prefixed numbers use the `sort: "position"` profile flag (see §5).
+  The production copy is loaded from `deploy/book_exports/dvoretsky.json` by
+  `manage.py import_book_json` (run automatically by the deploy workflow);
+  the export carries page-image paths but not the image files, so book-page
+  thumbnails stay 404 until `media/` is synced.
 - **AI page parser** (`scripts/ai_parse_pages.py`, 2026-08-24): DeepSeek
   vision evaluation harness, smoke-tested on `step-6-extra` page 88 (12/12
   valid FENs after fixing the reasoning-budget and JPEG issues); the

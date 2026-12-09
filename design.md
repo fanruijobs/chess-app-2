@@ -242,7 +242,8 @@ AnalysisJob: queued -> running -> done | failed ; cancelled
 ### 4.3 Interaction notes
 
 - Book pagination is **numeric by puzzle number** (not id) — except steps
-  books (`p001-01`-style numbers), which order by scanned page + slot:
+  books (`p001-01`-style numbers) and chapter-prefixed numbers (`1-9`,
+  profile `numbering.sort = "position"`), which order by scanned page + slot:
   unnumbered strays sort first — cleanup deletes them.
 - Training items are **snapshots** (FEN copied at set creation) and sets are
   source-agnostic; marking a position *re-work* puts it in the Re-work

@@ -50,7 +50,7 @@
   <p class="filter-row">
     <form method="get" class="nav-form">
       Puzzle #
-      <input type="text" name="goto" size="9" placeholder="{% if slots_numbering %}p007-03{% else %}1234{% endif %}" aria-label="Puzzle number">
+      <input type="text" name="goto" size="9" placeholder="{% if slots_numbering %}p007-03{% elif positional_numbering %}1-9{% else %}1234{% endif %}" aria-label="Puzzle number">
       <button class="button" type="submit">Go</button>
     </form>
     {% if slots_numbering %}

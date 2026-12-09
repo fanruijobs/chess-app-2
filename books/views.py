@@ -11,6 +11,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.template.loader import render_to_string
 
 from books.models import Book, PageImage, Puzzle
+from books.services import numbering_is_positional
 
 
 @login_required
@@ -32,6 +33,7 @@ def book_detail(request, slug):
     profile = getattr(book, "calibration", None)
     profile_data = (profile.data or {}) if profile else {}
     slots_numbering = bool(profile_data.get("numbering", {}).get("mode") == "slots")
+    positional_numbering = numbering_is_positional(profile_data)
 
     # direct navigation: ?goto=<puzzle number> jumps to that puzzle's page.
     # slots books accept loose forms ("7-3", "p7-3", "007-03") — normalized
@@ -53,8 +55,8 @@ def book_detail(request, slug):
 
     pages = book.pages.all()
     puzzles = book.puzzles
-    if slots_numbering:
-        # steps books: p03-01 style numbers are positional — order by page/slot
+    if positional_numbering:
+        # positional numbers (p03-01 or 1-9) — order by page/slot
         puzzles = puzzles.order_by("page__page_number", "diagram_index", "id")
     else:
         puzzles = puzzles.annotate(
@@ -95,6 +97,7 @@ def book_detail(request, slug):
         "page_filter": int(page_filter) if page_filter.isdigit() else "",
         "selected_page": selected_page,
         "slots_numbering": slots_numbering,
+        "positional_numbering": positional_numbering,
         "stats": stats,
     }
     return render(request, "books/book_detail.html", context)
@@ -298,7 +301,9 @@ def book_page_pdf(request, slug, page_number):
     (2x3 fixed grid), no FENs, black-to-move marked as #p018-01(B)."""
     book = get_object_or_404(Book, slug=slug)
     page = get_object_or_404(PageImage, book=book, page_number=page_number)
-    puzzles = list(page.puzzles.order_by("number", "id"))
+    # a fixed-layout page's grid slot is its reading order (number text is not
+    # reliable: "1-10" sorts before "1-2", and older imports skip slots)
+    puzzles = list(page.puzzles.order_by("diagram_index", "id"))
     items = []
     for puzzle in puzzles:
         try:
@@ -410,10 +415,10 @@ def puzzle_view(request, pk):
     # (numeric number for printed books, page/slot for steps books)
     profile = getattr(puzzle.book, "calibration", None)
     profile_data = (profile.data or {}) if profile else {}
-    slots_numbering = bool(profile_data.get("numbering", {}).get("mode") == "slots")
+    positional_numbering = numbering_is_positional(profile_data)
     prev_puzzle = next_puzzle = None
     book_puzzles = puzzle.book.puzzles
-    if slots_numbering and puzzle.page is not None:
+    if positional_numbering and puzzle.page is not None:
         page_number = puzzle.page.page_number
         prev_puzzle = book_puzzles.filter(
             Q(page__page_number__lt=page_number)

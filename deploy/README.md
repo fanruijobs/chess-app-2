@@ -104,6 +104,22 @@ sql = call_command('sqlsequencereset', 'auth','chessdata','books','training','an
 with connection.cursor() as c: c.execute(sql)"
 ```
 
+## Deploying one book (book exports)
+
+`deploy/book_exports/*.json` are imported automatically by the deploy job
+right after `migrate`:
+
+```bash
+DJANGO_SETTINGS_MODULE=config.settings_deploy \
+  .venv/bin/python manage.py import_book_json deploy/book_exports/dvoretsky.json
+```
+
+The command is idempotent: it creates the book/profile/pages/puzzles and
+leaves existing rows untouched unless `--force` is passed. It never deletes
+rows and never touches training counters. Page images are **not** in the
+export — the media paths are imported, so the thumbnails/pages will 404 until
+the media directory is synced (same situation as the other books).
+
 ## Pulling training data back from the instance
 
 Training marks are made on the box, so deploy is the source of truth for

@@ -100,6 +100,11 @@ jobs:
           DJANGO_SETTINGS_MODULE=config.settings_deploy .venv/bin/python manage.py check
           DJANGO_SETTINGS_MODULE=config.settings_deploy .venv/bin/python manage.py migrate --noinput
           DJANGO_SETTINGS_MODULE=config.settings_deploy .venv/bin/python manage.py collectstatic --noinput
+          for export in deploy/book_exports/*.json; do
+            [ -e "$export" ] || continue
+            echo "Importing book export: $export"
+            DJANGO_SETTINGS_MODULE=config.settings_deploy .venv/bin/python manage.py import_book_json "$export"
+          done
           sudo install -m 0644 deploy/nginx-chess-app.conf /etc/nginx/sites-available/chess-app
           sudo install -m 0644 deploy/chess-app.service /etc/systemd/system/chess-app.service
           sudo systemctl daemon-reload

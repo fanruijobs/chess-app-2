@@ -319,3 +319,60 @@ def test_puzzle_view_prev_next_buttons(client, book):
     content = response.content.decode()
     assert 'title="next puzzle of this book"' not in content
     assert f'href="/puzzles/{ids[1]}/"' in content
+
+
+def _prefixed_book(book):
+    """A book with chapter-prefixed numbers ("1-9") that are not integers."""
+    from books.models import CalibrationProfile, PageImage
+
+    CalibrationProfile.objects.create(
+        book=book,
+        data={"numbering": {"mode": "printed", "sort": "position"}},
+    )
+    page1 = PageImage.objects.create(book=book, page_number=16, image="x.png")
+    page2 = PageImage.objects.create(book=book, page_number=17, image="y.png")
+    puzzles = {}
+    # inserted deliberately out of reading order (id order is not the order)
+    for page, slot, number in [
+        (page2, 2, "1-10"),
+        (page1, 2, "1-2"),
+        (page1, 1, "1-1"),
+        (page2, 1, "1-11"),
+    ]:
+        puzzles[number] = Puzzle.objects.create(
+            book=book,
+            page=page,
+            diagram_index=slot,
+            number=number,
+            fen=FEN,
+            status=Puzzle.Status.VERIFIED,
+            confidence=1.0,
+        )
+    return puzzles
+
+
+def test_book_detail_prefixed_numbers_order_by_page_slot(client, book):
+    puzzles = _prefixed_book(book)
+    response = client.get(f"/books/{book.slug}/")
+    assert response.status_code == 200
+    assert [p.number for p in response.context["puzzles"].object_list] == [
+        "1-1",
+        "1-2",
+        "1-11",
+        "1-10",
+    ]
+    response = client.get(f"/books/{book.slug}/?goto=1-10")
+    assert response.status_code == 302
+    assert response.headers["Location"] == f"/puzzles/{puzzles['1-10'].pk}/"
+
+
+def test_puzzle_view_prev_next_prefixed_numbers(client, book):
+    puzzles = _prefixed_book(book)
+    response = client.get(f"/puzzles/{puzzles['1-11'].pk}/")
+    content = response.content.decode()
+    assert f'href="/puzzles/{puzzles["1-2"].pk}/"' in content
+    assert f'href="/puzzles/{puzzles["1-10"].pk}/"' in content
+    response = client.get(f"/puzzles/{puzzles['1-1'].pk}/")
+    content = response.content.decode()
+    assert 'title="previous puzzle of this book"' not in content
+    assert f'href="/puzzles/{puzzles["1-2"].pk}/"' in content
