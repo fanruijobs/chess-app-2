@@ -241,12 +241,13 @@ full import ran through page 1184 overnight.
   `manage.py import_book_json` (run automatically by the deploy workflow);
   the export carries page-image paths but not the image files, so book-page
   thumbnails stay 404 until `media/` is synced.
-- **Konotop** (`konotop`, imported 2026-12-11): 600 test positions from the
+- **Konotop - Cat 3** (`konotop-cat-3`, formerly `konotop`, imported
+  2026-12-11): 600 test positions from the
   Lichess PGN export (`tmp/Konotop_Lichess_PGN`), numbered by the book's 50
   tests and 12 problems per test (`01-01`..`50-12`). There are no page images:
   puzzles have `page=None` and a global `diagram_index` 1..600, with profile
   `{"mode": "printed", "sort": "position"}`; book detail/prev-next/training
-  ranges use that order. Source: `deploy/book_exports/konotop.json`.
+  ranges use that order. Source: `deploy/book_exports/konotop-cat-3.json`.
 - **Step 4 Extra / Step 4 Plus** (`step-4-extra`, `step-4-plus`,
   imported 2026-12-11): 638 and 513 FENs from `tmp/step_4/*.fen`, numbered
   sequentially because the source lists have no printed numbers. Page-less

@@ -120,6 +120,33 @@ def test_import_book_rejects_unknown_page(tmp_path):
         call_command("import_book_json", str(path))
 
 
+def test_import_renames_previous_slug(tmp_path):
+    old = Book.objects.create(slug="test-book", title="Old title")
+    page = PageImage.objects.create(book=old, page_number=1, image="x.png")
+    existing = Puzzle.objects.create(
+        book=old,
+        page=page,
+        diagram_index=1,
+        number="1",
+        fen=FEN,
+        status=Puzzle.Status.VERIFIED,
+    )
+
+    payload = export()
+    payload["book"]["slug"] = "test-book-2"
+    payload["book"]["title"] = "New title"
+    payload["book"]["previous_slugs"] = ["test-book"]
+    path = write_export(tmp_path, payload)
+
+    call_command("import_book_json", str(path))
+
+    assert not Book.objects.filter(slug="test-book").exists()
+    book = Book.objects.get(slug="test-book-2")
+    assert book.title == "New title"
+    assert book.puzzles.count() == 3  # existing page puzzle + two imported ones
+    assert book.puzzles.filter(pk=existing.pk).exists()
+
+
 def test_import_page_less_book(tmp_path):
     payload = export()
     payload["pages"] = []

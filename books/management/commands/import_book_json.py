@@ -57,19 +57,48 @@ class Command(BaseCommand):
         if not puzzles_data:
             raise CommandError("book export has no puzzles")
 
+        previous_slugs = [
+            str(value).strip()
+            for value in (book_data.get("previous_slugs") or [])
+            if str(value).strip()
+        ]
         force = options["force"]
         with transaction.atomic():
-            book, book_created = Book.objects.get_or_create(
-                slug=slug,
-                defaults={
-                    "title": book_data.get("title", slug),
-                    "description": book_data.get("description", ""),
-                    "calibration_status": book_data.get(
+            book = Book.objects.filter(slug=slug).first()
+            book_created = False
+            renamed_from = ""
+            if book is not None:
+                conflicts = Book.objects.filter(slug__in=previous_slugs).exclude(pk=book.pk)
+                if conflicts.exists():
+                    raise CommandError(
+                        f"both {slug!r} and previous slug(s) "
+                        f"{list(conflicts.values_list('slug', flat=True))} exist"
+                    )
+            else:
+                for old_slug in previous_slugs:
+                    candidate = Book.objects.filter(slug=old_slug).first()
+                    if candidate is None:
+                        continue
+                    if Book.objects.filter(slug=slug).exists():
+                        raise CommandError(
+                            f"cannot rename {old_slug!r} to {slug!r}: slug already exists"
+                        )
+                    candidate.slug = slug
+                    candidate.save(update_fields=["slug"])
+                    book = candidate
+                    renamed_from = old_slug
+                    break
+            if book is None:
+                book = Book.objects.create(
+                    slug=slug,
+                    title=book_data.get("title", slug),
+                    description=book_data.get("description", ""),
+                    calibration_status=book_data.get(
                         "calibration_status", Book.Calibration.READY
                     ),
-                },
-            )
-            if not book_created:
+                )
+                book_created = True
+            else:
                 book.title = book_data.get("title", book.title)
                 book.description = book_data.get("description", book.description)
                 book.calibration_status = book_data.get(
@@ -155,6 +184,7 @@ class Command(BaseCommand):
         self.stdout.write(
             self.style.SUCCESS(
                 f"book={book.slug} book_created={book_created} "
+                f"renamed_from={renamed_from or '-'} "
                 f"profile_created={profile_created} "
                 f"pages created={pages_created} updated={pages_updated} "
                 f"puzzles created={puzzles_created} updated={puzzles_updated} "

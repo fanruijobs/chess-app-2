@@ -1,9 +1,12 @@
 {
  "book": {
-  "slug": "konotop",
-  "title": "Konotop - 50 Tests",
-  "description": "600 test positions from Konotop, numbered by the book's 50 tests and 12 problems per test (01-01..50-12). FENs are taken from tmp/Konotop_Lichess_PGN; solution lines are not stored in the app.",
-  "calibration_status": "ready"
+  "slug": "konotop-cat-3",
+  "title": "Konotop - Cat 3",
+  "description": "600 test positions from Konotop, Category 3, numbered by the book's 50 tests and 12 problems per test (01-01..50-12). FENs are taken from tmp/Konotop_Lichess_PGN; solution lines are not stored in the app.",
+  "calibration_status": "ready",
+  "previous_slugs": [
+   "konotop"
+  ]
  },
  "profile": {
   "numbering": {
