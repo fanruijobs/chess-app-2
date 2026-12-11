@@ -247,6 +247,11 @@ full import ran through page 1184 overnight.
   puzzles have `page=None` and a global `diagram_index` 1..600, with profile
   `{"mode": "printed", "sort": "position"}`; book detail/prev-next/training
   ranges use that order. Source: `deploy/book_exports/konotop.json`.
+- **Step 4 Extra / Step 4 Plus** (`step-4-extra`, `step-4-plus`,
+  imported 2026-12-11): 638 and 513 FENs from `tmp/step_4/*.fen`, numbered
+  sequentially because the source lists have no printed numbers. Page-less
+  puzzles (`page=None`, global `diagram_index`), numeric book ordering.
+  Exports: `deploy/book_exports/step-4-extra.json`, `step-4-plus.json`.
 - **AI page parser** (`scripts/ai_parse_pages.py`, 2026-08-24): DeepSeek
   vision evaluation harness, smoke-tested on `step-6-extra` page 88 (12/12
   valid FENs after fixing the reasoning-budget and JPEG issues); the
