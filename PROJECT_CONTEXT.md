@@ -253,6 +253,11 @@ full import ran through page 1184 overnight.
   sequentially because the source lists have no printed numbers. Page-less
   puzzles (`page=None`, global `diagram_index`), numeric book ordering.
   Exports: `deploy/book_exports/step-4-extra.json`, `step-4-plus.json`.
+- **Step 5 Workbook / Extra / Plus** (`step-5-workbook`, `step-5-extra`,
+  `step-5-plus`, imported 2026-12-11): 505, 592 and 523 FENs from
+  `tmp/step_5/*.fen`, numbered sequentially (the sources have no printed
+  numbers). Page-less puzzles with global `diagram_index` and numeric book
+  ordering. Exports: `deploy/book_exports/step-5-*.json`.
 - **AI page parser** (`scripts/ai_parse_pages.py`, 2026-08-24): DeepSeek
   vision evaluation harness, smoke-tested on `step-6-extra` page 88 (12/12
   valid FENs after fixing the reasoning-budget and JPEG issues); the
