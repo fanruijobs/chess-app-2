@@ -101,6 +101,23 @@ def test_create_book_set_prefixed_number_range(book, puzzles, owner):
     assert list(s.items.values_list("label", flat=True)) == ["1-2", "1-3"]
 
 
+def test_create_book_set_page_less_prefixed_range(book, puzzles, owner):
+    CalibrationProfile.objects.create(
+        book=book, data={"numbering": {"mode": "printed", "sort": "position"}}
+    )
+    for index, (p, number) in enumerate(
+        zip(puzzles, ["01-01", "01-02", "01-03", "01-04"]), start=1
+    ):
+        p.number = number
+        p.page = None
+        p.diagram_index = index
+        p.save(update_fields=["number", "page", "diagram_index"])
+    s = create_set(
+        "P2", [book_entry(book, numbers_from="01-02", numbers_to="01-03")], owner
+    )
+    assert list(s.items.values_list("label", flat=True)) == ["01-02", "01-03"]
+
+
 def _make_turning_points():
     player = Player.objects.create(username="alice")
     game = Game.objects.create(

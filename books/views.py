@@ -430,6 +430,15 @@ def puzzle_view(request, pk):
             | Q(page__page_number=page_number,
                 diagram_index__gt=puzzle.diagram_index)
         ).order_by("page__page_number", "diagram_index", "id").first()
+    elif positional_numbering and puzzle.diagram_index is not None:
+        # page-less positional books (PGN imports): diagram_index is the
+        # global reading order, 1..N
+        prev_puzzle = book_puzzles.filter(
+            diagram_index__lt=puzzle.diagram_index
+        ).order_by("-diagram_index", "-id").first()
+        next_puzzle = book_puzzles.filter(
+            diagram_index__gt=puzzle.diagram_index
+        ).order_by("diagram_index", "id").first()
     elif puzzle.number and puzzle.number.isdigit():
         annotated = book_puzzles.annotate(
             number_int=Cast("number", output_field=IntegerField())

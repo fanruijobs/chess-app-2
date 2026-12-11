@@ -376,3 +376,36 @@ def test_puzzle_view_prev_next_prefixed_numbers(client, book):
     content = response.content.decode()
     assert 'title="previous puzzle of this book"' not in content
     assert f'href="/puzzles/{puzzles["1-2"].pk}/"' in content
+
+
+def test_page_less_prefixed_book_orders_and_walks_by_diagram_index(
+    client, book
+):
+    from books.models import CalibrationProfile
+
+    CalibrationProfile.objects.create(
+        book=book,
+        data={"numbering": {"mode": "printed", "sort": "position"}},
+    )
+    puzzles = {}
+    for index, number in enumerate(["01-01", "01-02", "50-12"], start=1):
+        puzzles[number] = Puzzle.objects.create(
+            book=book,
+            page=None,
+            diagram_index=index,
+            number=number,
+            fen=FEN,
+            status=Puzzle.Status.VERIFIED,
+            confidence=1.0,
+        )
+
+    response = client.get(f"/books/{book.slug}/")
+    assert [p.number for p in response.context["puzzles"].object_list] == [
+        "01-01",
+        "01-02",
+        "50-12",
+    ]
+    response = client.get(f"/puzzles/{puzzles['01-02'].pk}/")
+    content = response.content.decode()
+    assert f'href="/puzzles/{puzzles["01-01"].pk}/"' in content
+    assert f'href="/puzzles/{puzzles["50-12"].pk}/"' in content

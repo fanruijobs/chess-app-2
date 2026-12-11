@@ -118,3 +118,24 @@ def test_import_book_rejects_unknown_page(tmp_path):
     path = write_export(tmp_path, payload)
     with pytest.raises(CommandError, match="unknown page"):
         call_command("import_book_json", str(path))
+
+
+def test_import_page_less_book(tmp_path):
+    payload = export()
+    payload["pages"] = []
+    for index, puzzle in enumerate(payload["puzzles"], start=1):
+        puzzle["page"] = None
+        puzzle["diagram_index"] = index
+        puzzle["number"] = f"01-{index:02d}"
+    path = write_export(tmp_path, payload)
+
+    call_command("import_book_json", str(path))
+    book = Book.objects.get(slug="test-book")
+    assert book.pages.count() == 0
+    assert list(
+        book.puzzles.order_by("diagram_index").values_list("number", flat=True)
+    ) == ["01-01", "01-02"]
+    assert set(book.puzzles.values_list("page_id", flat=True)) == {None}
+
+    call_command("import_book_json", str(path))
+    assert book.puzzles.count() == 2

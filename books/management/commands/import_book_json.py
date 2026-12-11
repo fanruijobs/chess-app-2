@@ -54,8 +54,8 @@ class Command(BaseCommand):
             raise CommandError("book export has no book.slug")
         pages_data = data.get("pages") or []
         puzzles_data = data.get("puzzles") or []
-        if not pages_data or not puzzles_data:
-            raise CommandError("book export has no pages or puzzles")
+        if not puzzles_data:
+            raise CommandError("book export has no puzzles")
 
         force = options["force"]
         with transaction.atomic():
@@ -115,8 +115,8 @@ class Command(BaseCommand):
             for puzzle_data in puzzles_data:
                 page_number = puzzle_data.get("page")
                 slot = puzzle_data.get("diagram_index")
-                page = page_by_number.get(page_number)
-                if page is None:
+                page = page_by_number.get(page_number) if page_number is not None else None
+                if page_number is not None and page is None:
                     raise CommandError(
                         f"puzzle {puzzle_data.get('number')!r} references "
                         f"unknown page {page_number!r}"

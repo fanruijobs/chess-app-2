@@ -63,30 +63,36 @@ def _book_queryset(book, filters):
         if positional_numbering:
             if numbers_from:
                 anchor = puzzles.filter(number=str(numbers_from)).first()
-                if anchor is None or anchor.page is None:
+                if anchor is None or anchor.diagram_index is None:
                     raise ValueError(
                         f"unknown puzzle number {numbers_from!r} in {book.slug!r}"
                     )
-                puzzles = puzzles.filter(
-                    Q(page__page_number__gt=anchor.page.page_number)
-                    | Q(
-                        page__page_number=anchor.page.page_number,
-                        diagram_index__gte=anchor.diagram_index,
+                if anchor.page is not None:
+                    puzzles = puzzles.filter(
+                        Q(page__page_number__gt=anchor.page.page_number)
+                        | Q(
+                            page__page_number=anchor.page.page_number,
+                            diagram_index__gte=anchor.diagram_index,
+                        )
                     )
-                )
+                else:
+                    puzzles = puzzles.filter(diagram_index__gte=anchor.diagram_index)
             if numbers_to:
                 anchor = puzzles.filter(number=str(numbers_to)).first()
-                if anchor is None or anchor.page is None:
+                if anchor is None or anchor.diagram_index is None:
                     raise ValueError(
                         f"unknown puzzle number {numbers_to!r} in {book.slug!r}"
                     )
-                puzzles = puzzles.filter(
-                    Q(page__page_number__lt=anchor.page.page_number)
-                    | Q(
-                        page__page_number=anchor.page.page_number,
-                        diagram_index__lte=anchor.diagram_index,
+                if anchor.page is not None:
+                    puzzles = puzzles.filter(
+                        Q(page__page_number__lt=anchor.page.page_number)
+                        | Q(
+                            page__page_number=anchor.page.page_number,
+                            diagram_index__lte=anchor.diagram_index,
+                        )
                     )
-                )
+                else:
+                    puzzles = puzzles.filter(diagram_index__lte=anchor.diagram_index)
         else:
             puzzles = puzzles.annotate(
                 number_int=Cast("number", output_field=IntegerField())

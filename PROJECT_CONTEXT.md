@@ -241,6 +241,12 @@ full import ran through page 1184 overnight.
   `manage.py import_book_json` (run automatically by the deploy workflow);
   the export carries page-image paths but not the image files, so book-page
   thumbnails stay 404 until `media/` is synced.
+- **Konotop** (`konotop`, imported 2026-12-11): 600 test positions from the
+  Lichess PGN export (`tmp/Konotop_Lichess_PGN`), numbered by the book's 50
+  tests and 12 problems per test (`01-01`..`50-12`). There are no page images:
+  puzzles have `page=None` and a global `diagram_index` 1..600, with profile
+  `{"mode": "printed", "sort": "position"}`; book detail/prev-next/training
+  ranges use that order. Source: `deploy/book_exports/konotop.json`.
 - **AI page parser** (`scripts/ai_parse_pages.py`, 2026-08-24): DeepSeek
   vision evaluation harness, smoke-tested on `step-6-extra` page 88 (12/12
   valid FENs after fixing the reasoning-budget and JPEG issues); the
