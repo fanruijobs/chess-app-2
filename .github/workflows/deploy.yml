@@ -133,4 +133,4 @@ jobs:
           EC2_HOST: ${{ secrets.EC2_HOST }}
           EC2_USER: ${{ secrets.EC2_USER }}
         run: |
-          ssh "$EC2_USER@$EC2_HOST" 'cd /home/ubuntu/chess-app && DJANGO_SETTINGS_MODULE=config.settings_deploy .venv/bin/python manage.py remove_book_items_from_sets --book dvoretsky --name "woodpecker-1 att.4" --owner fanrui89 > /home/ubuntu/chess-app/media/dvoretsky_inspect.txt 2>&1; cat /home/ubuntu/chess-app/media/dvoretsky_inspect.txt'
+          ssh "$EC2_USER@$EC2_HOST" 'cd /home/ubuntu/chess-app && DJANGO_SETTINGS_MODULE=config.settings_deploy .venv/bin/python manage.py shell < deploy/inspect_training_sets.py > /home/ubuntu/chess-app/media/training_sets.txt 2>&1; cat /home/ubuntu/chess-app/media/training_sets.txt'
