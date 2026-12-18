@@ -254,6 +254,7 @@ def test_analysis_board_renders(client):
     assert "From start" in content
     assert "Custom position" in content
     assert "Apply FEN" in content
+    assert "applied.isEnPassant?.()" in content
     # the nav now links to the board
     assert 'href="/analysis/"' in content
 

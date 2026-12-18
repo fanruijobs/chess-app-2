@@ -237,7 +237,7 @@ AnalysisJob: queued -> running -> done | failed ; cancelled
 | train set PDF | same 6-per-page layout; chess.com-style **borderless** boards (ivory `#ebecd0` / green `#739552`); label + `(B)` mark + best move under each board; unparseable FENs skipped |
 | training set list | create form with **"add another source" rows** — book range, turning-point range, or another set's Re-work positions, mixed freely |
 | training set detail | category tabs (Pending / Re-work / Passed) = the results page (counts, pass rate, per-item attempts); per-category training + mark-all; "Add positions" section extends the set; **Export PDF** button (all positions, in set order) |
-| training session | free-move chessground board; **Analysis** toggle button (blue when off, green "Hide Analysis" on) for MultiPV lines as arrows + text; **Open in Chess.com** link (current FEN in the URL); Pass/Re-work buttons, auto-advance within the active category |
+| training session | free-move chessground board; **Analysis** toggle button (blue when off, green "Hide Analysis" on) for MultiPV lines as arrows + text; **Open in Lichess** link (starting FEN in the analysis URL, not after moves); Pass/Re-work buttons, auto-advance within the active category |
 
 ### 4.3 Interaction notes
 

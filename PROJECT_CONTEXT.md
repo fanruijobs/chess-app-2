@@ -91,9 +91,10 @@ exposes everything on port 8888 and serves React statically at `/app/`.
    MultiPV 3, auto-refreshed per move, toggled by the **Analysis button**
    (blue when off; green "Hide Analysis" while the lines show) — **no
    backend analysis traffic** (the old `/analyze/` and `/legal/` endpoints
-   were removed). **chess.js** enforces legal moves. **Open in Chess.com**
-   opens the current position (FEN in the URL) on chess.com's analysis
-   board. Flip / fix-orientation / switch-side-to-move buttons save to the
+   were removed). **chess.js** enforces legal moves. **Open in Lichess**
+   opens the starting position (saved FEN in the URL, not after training
+   moves) on lichess.org's analysis board. Flip / fix-orientation /
+   switch-side-to-move buttons save to the
    item's FEN snapshot (the only server round-trips on that page, alongside
    marking). The standalone
    **Analysis board** (`/analysis/`, nav-level) is pure frontend: from-start

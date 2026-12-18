@@ -172,13 +172,18 @@ async function onMove(orig, dest, meta) {
                     firstError.message, "/", secondError.message);
     }
   }
-  // the piece already moved on the board — only refresh the legal
-  // destinations and the FEN box, no fen reset. A promotion is the
-  // exception: the pawn must be redrawn as the chosen piece.
-  if (applied?.promotion) cg.set({fen: chess.fen()});
+  // the piece already moved on the board — only refresh legal destinations
+  // and the FEN box for normal moves. Resync from chess.js after en passant
+  // (the captured pawn is on a different square), castling, promotions, or a
+  // rejected move.
+  const nextFen = chess.fen();
+  if (!applied || applied.isEnPassant?.() || applied.isKingsideCastle?.()
+      || applied.isQueensideCastle?.() || applied.isPromotion?.()) {
+    cg.set({fen: nextFen});
+  }
   cg.set({movable: {dests: computeDests()}});
-  if (mode === "custom") fenInput.value = chess.fen();
-  console.log("[analysis-board] move applied — analyzing", chess.fen());
+  if (mode === "custom") fenInput.value = nextFen;
+  console.log("[analysis-board] move applied — analyzing", nextFen);
   scheduleAnalysis();
 }
 

@@ -4,7 +4,9 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import { getTrainingItem, markTrainingItem, trainingItemAction } from "../api/client";
 import type { TrainingItemResponse, TrainingItemStatus } from "../api/types";
 import { useAuth } from "../auth/AuthContext";
+import { moveNeedsFenSync } from "../chessMoves";
 import { StockfishAnalysis, type EngineLineInfo } from "../engine.js";
+import { lichessAnalysisUrl } from "../lichess";
 import { Chessground } from "../vendor/chessground.min.js";
 import { Chess } from "../vendor/chess.js";
 import { askPromotion, needsPromotion } from "../vendor/promotion.js";
@@ -246,8 +248,11 @@ export function TrainingSessionPage() {
         );
       }
     }
-    setCurrent(chess.fen());
-    if (applied?.promotion) cgRef.current?.set({ fen: currentFenRef.current });
+    const nextFen = chess.fen();
+    setCurrent(nextFen);
+    // Chessground does not remove the pawn captured en passant (and cannot
+    // redraw promotions/castling); resync from chess.js for those moves.
+    if (moveNeedsFenSync(applied)) cgRef.current?.set({ fen: nextFen });
     refreshDests();
     if (analysisOnRef.current) scheduleAnalysis();
   }
@@ -500,9 +505,8 @@ export function TrainingSessionPage() {
   if (!data) return null;
 
   const turn = currentFen.trim().split(/\s+/)[1] === "b" ? "b" : "w";
-  const chessComUrl = `https://www.chess.com/analysis?fen=${encodeURIComponent(
-    currentFen.trim(),
-  )}`;
+  const startFen = savedFenRef.current || data.item.fen;
+  const lichessUrl = lichessAnalysisUrl(startFen);
 
   return (
     <section>
@@ -679,11 +683,11 @@ export function TrainingSessionPage() {
             </button>
             <a
               className="button"
-              href={chessComUrl}
+              href={lichessUrl}
               target="_blank"
               rel="noopener noreferrer"
             >
-              Open in Chess.com
+              Open in Lichess
             </a>
           </p>
         </div>

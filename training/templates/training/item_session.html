@@ -125,8 +125,8 @@
               title="show/hide the Stockfish lines">Analysis</button>
       <button class="button" type="button" id="analyze-btn">Re-analyze</button>
       <button class="button" type="button" id="reset-btn">Reset board</button>
-      <a class="button" id="chesscom-btn" target="_blank" rel="noopener"
-         title="open the current position on chess.com's analysis board">Open in Chess.com</a>
+      <a class="button" id="lichess-btn" target="_blank" rel="noopener"
+         title="open the starting position on lichess's analysis board">Open in Lichess</a>
     </p>
   </div>
   <div>
@@ -203,12 +203,14 @@ function updateTurnIndicator() {
 }
 updateTurnIndicator();
 
-function updateChessComLink() {
-  // chess.com's analysis board loads a position from ?fen=<url-encoded fen>
-  document.getElementById("chesscom-btn").href =
-    "https://www.chess.com/analysis?fen=" + encodeURIComponent(currentFenStr.trim());
+function updateLichessLink() {
+  // Always send the saved starting position, not the position after moves.
+  // Lichess analysis URLs take the FEN in the path with underscores for spaces.
+  const fen = savedFen.trim().replace(/\s+/g, "_");
+  document.getElementById("lichess-btn").href =
+    "https://lichess.org/analysis/" + fen;
 }
-updateChessComLink();
+updateLichessLink();
 
 function computeDests() {
   // chessground expects a Map<square, square[]>
@@ -264,10 +266,14 @@ async function onMove(orig, dest, meta) {
     }
   }
   currentFenStr = chess.fen();
-  // chessground left the pawn on the last rank — redraw it as the new piece
-  if (applied?.promotion) cg.set({fen: currentFenStr});
+  // chessground cannot remove the pawn captured en passant, and leaves a
+  // promoting pawn on the last rank — resync from chess.js for these moves.
+  if (!applied || applied.isEnPassant?.() || applied.isKingsideCastle?.()
+      || applied.isQueensideCastle?.() || applied.isPromotion?.()) {
+    cg.set({fen: currentFenStr});
+  }
   updateTurnIndicator();
-  updateChessComLink();
+  updateLichessLink();
   refreshDests();
   if (analysisOn) {
     // analyze the NEW position (chess.js already applied the move)
@@ -404,7 +410,7 @@ function applyPosition(fen) {
   chess = safeChess(fen);
   currentFenStr = fen;
   updateTurnIndicator();
-  updateChessComLink();
+  updateLichessLink();
   cg.set({fen});
   refreshDests();
   scheduleAnalysis();
@@ -678,7 +684,7 @@ document.getElementById("fen-apply").addEventListener("click", () => {
   editCells = cells;
   currentFenStr = fenInput.value.trim();
   updateTurnIndicator();
-  updateChessComLink();
+  updateLichessLink();
   syncEditBoard();
 });
 document.getElementById("analyze-btn").addEventListener("click", runAnalysis);

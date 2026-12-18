@@ -256,7 +256,10 @@ def test_item_session_renders_board(client, book_set):
     assert "Switch side to move" not in content
     assert "Edit position" not in content
     assert "analysis-switch" in content
-    assert "Open in Chess.com" in content
+    assert "Open in Lichess" in content
+    assert 'id="lichess-btn"' in content
+    assert "https://lichess.org/analysis/" in content
+    assert "applied.isEnPassant?.()" in content
     assert "Re-work" in content
 
 
